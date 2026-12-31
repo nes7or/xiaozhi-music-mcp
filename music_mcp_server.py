@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Buscador de música en YouTube vía MCP para XiaoZhi ESP32."""
+"""Buscador de música en línea vía MCP para XiaoZhi ESP32."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 import os
-import shutil
 from typing import Annotated
 from urllib.request import Request, urlopen
 from fastmcp import FastMCP
@@ -16,34 +15,28 @@ import yt_dlp
 mcp = FastMCP("xiaozhi-youtube-music")
 
 
-def _search_youtube_sync(query: str) -> dict | None:
+def _search_music_sync(query: str) -> dict | None:
     ydl_opts = {
-        "format": "bestaudio*/best",
+        "format": "bestaudio/best",
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
-        "default_search": "ytsearch1",
-        "js_runtimes": {"node": {}},
+        "default_search": "scsearch1",
     }
-    secret_cookies = "/etc/secrets/cookies.txt"
-    writable_cookies = "/tmp/cookies.txt"
-    if os.path.exists(secret_cookies):
-        shutil.copyfile(secret_cookies, writable_cookies)
-        ydl_opts["cookiefile"] = writable_cookies
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(query, download=False)
         if not info:
             return None
         entries = info.get("entries")
-        video = entries[0] if entries else info
-        if not video or not video.get("url"):
+        track = entries[0] if entries else info
+        if not track or not track.get("url"):
             return None
         return {
-            "title": video.get("title", query),
-            "artist": video.get("uploader", "YouTube"),
-            "duration": video.get("duration"),
-            "raw_url": video.get("url"),
+            "title": track.get("title", query),
+            "artist": track.get("uploader", "Música"),
+            "duration": track.get("duration"),
+            "raw_url": track.get("url"),
         }
 
 
@@ -89,12 +82,12 @@ def _register_with_proxy(track: dict) -> str:
 async def resolve_music_url(
     query: Annotated[
         str,
-        Field(min_length=1, description="Nombre de la canción o artista a buscar en YouTube"),
+        Field(min_length=1, description="Nombre de la canción o artista a buscar"),
     ],
 ) -> str:
-    """Busca una canción en YouTube y devuelve un enlace MP3 compatible para reproducirla en el dispositivo."""
+    """Busca una canción en línea y devuelve un enlace MP3 compatible para reproducirla en el dispositivo."""
     try:
-        track = await asyncio.to_thread(_search_youtube_sync, query)
+        track = await asyncio.to_thread(_search_music_sync, query)
         if not track:
             return json.dumps(
                 {"success": False, "message": f"No se encontró ninguna canción para: {query}"},
@@ -103,7 +96,7 @@ async def resolve_music_url(
         mp3_url = await asyncio.to_thread(_register_with_proxy, track)
     except Exception as exc:
         return json.dumps(
-            {"success": False, "message": f"Error buscando en YouTube: {exc}"},
+            {"success": False, "message": f"Error buscando canción: {exc}"},
             ensure_ascii=False,
         )
 
