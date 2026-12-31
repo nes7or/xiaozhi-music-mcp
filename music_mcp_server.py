@@ -18,11 +18,12 @@ mcp = FastMCP("xiaozhi-youtube-music")
 
 def _search_youtube_sync(query: str) -> dict | None:
     ydl_opts = {
-        "format": "best",
+        "format": "bestaudio*/best",
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
         "default_search": "ytsearch1",
+        "js_runtimes": {"node": {}},
     }
     secret_cookies = "/etc/secrets/cookies.txt"
     writable_cookies = "/tmp/cookies.txt"
