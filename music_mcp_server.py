@@ -20,6 +20,11 @@ def _search_youtube_sync(query: str) -> dict | None:
         "quiet": True,
         "no_warnings": True,
         "default_search": "ytsearch1",
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "ios", "mweb"],
+            }
+        },
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(query, download=False)
