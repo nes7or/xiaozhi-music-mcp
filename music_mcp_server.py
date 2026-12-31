@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
 from typing import Annotated
 from fastmcp import FastMCP
 from pydantic import Field
@@ -22,8 +23,11 @@ def _search_youtube_sync(query: str) -> dict | None:
         "no_warnings": True,
         "default_search": "ytsearch1",
     }
-    if os.path.exists("/etc/secrets/cookies.txt"):
-        ydl_opts["cookiefile"] = "/etc/secrets/cookies.txt"
+    secret_cookies = "/etc/secrets/cookies.txt"
+    writable_cookies = "/tmp/cookies.txt"
+    if os.path.exists(secret_cookies):
+        shutil.copyfile(secret_cookies, writable_cookies)
+        ydl_opts["cookiefile"] = writable_cookies
 
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(query, download=False)
